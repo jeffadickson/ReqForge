@@ -1,0 +1,12 @@
+[package]
+name = "reqforge-export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flate2.workspace = true
+reqforge-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,29 @@
+schema_version = 1
+
+[project]
+name = "ReqForge"
+version = "0.1.0"
+repo_url = "https://github.com/jeffadickson/ReqForge/blob/main"
+
+[specs]
+paths = ["requirements/**/*.md"]
+lock_file = ".reqforge/spec.lock"
+
+[sources]
+paths = ["crates/**/*.rs"]
+exclude = ["target/**"]
+
+[evidence]
+junit = ["target/reqforge-evidence/junit.xml"]
+lcov = ["target/reqforge-evidence/lcov.info"]
+waivers = ".reqforge/waivers.toml"
+
+[policy]
+default_min_tier = "T1"
+require_spec_lock = true
+require_non_empty_assertions = true
+min_impl_line_coverage = 0.01
+
+[cache]
+path = ".reqforge/cache.db"
+history_file = ".reqforge/history.jsonl"

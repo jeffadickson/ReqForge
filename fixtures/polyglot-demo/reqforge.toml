@@ -1,0 +1,44 @@
+schema_version = 1
+
+[project]
+name = "polyglot-gateway-demo"
+version = "0.1.0"
+repo_url = "https://github.com/jeffadickson/ReqForge/blob/main/fixtures/polyglot-demo"
+
+[specs]
+paths = [
+    "requirements/**/*.md",
+    "requirements/**/*.sdoc",
+    "requirements/**/*.rst",
+]
+lock_file = ".reqforge/spec.lock"
+
+[sources]
+paths = [
+    "rust/src/**/*.rs",
+    "python/**/*.py",
+    "cpp/**/*.hpp",
+    "cpp/**/*.cpp",
+    "csharp/**/*.cs",
+    "rtl/**/*.sv",
+    "rtl/**/*.py",
+]
+exclude = ["rust/target/**", "cpp/build/**", "python/__pycache__/**"]
+
+[evidence]
+junit = ["evidence/junit/*.xml"]
+trx = ["evidence/trx/*.trx"]
+lcov = ["evidence/coverage/*.info"]
+cobertura = ["evidence/coverage/*.xml"]
+sby = ["evidence/sby/logfile.txt"]
+waivers = ".reqforge/waivers.toml"
+
+[policy]
+default_min_tier = "T0"
+require_spec_lock = true
+require_non_empty_assertions = true
+min_impl_line_coverage = 0.01
+
+[cache]
+path = ".reqforge/cache.db"
+history_file = ".reqforge/history.jsonl"

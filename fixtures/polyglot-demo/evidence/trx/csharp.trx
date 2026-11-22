@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="a1b2c3d4-0001-0002-0003-000400050006" name="PolyglotGateway.Config.Tests" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult testName="PolyglotGateway.Config.ConfigLoader.ParseEndpoint_ValidatesHostAndPortRange" outcome="Passed" duration="00:00:00.0041200" />
+  </Results>
+</TestRun>

@@ -1,0 +1,13 @@
+[package]
+name = "reqforge-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+reqforge-config.workspace = true
+reqforge-core.workspace = true
+reqforge-engine.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

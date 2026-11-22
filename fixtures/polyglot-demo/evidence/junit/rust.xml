@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="polyglot_rust_demo" tests="4" failures="0" skipped="0">
+    <testcase classname="polyglot_rust_demo::tests" name="test_crc8_known_vectors" time="0.001" />
+    <testcase classname="polyglot_rust_demo::tests" name="test_frame_payload_rejects_empty" time="0.001" />
+    <testcase classname="polyglot_rust_demo::tests" name="test_fake_no_assertions" time="0.001" />
+    <testcase classname="polyglot_rust_demo::tests" name="test_stale_header" time="0.001" />
+  </testsuite>
+</testsuites>

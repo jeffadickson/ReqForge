@@ -1,0 +1,62 @@
+{
+  "name": "reqforge-vscode",
+  "displayName": "ReqForge — Requirements Tracer",
+  "description": "Polyglot Requirements-as-Code & Closure Evidence LSP client (Rust, Python, C/C++, C#, SystemVerilog, Markdown, StrictDoc, reST).",
+  "version": "0.1.0",
+  "publisher": "reqforge",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Testing"
+  ],
+  "activationEvents": [
+    "workspaceContains:reqforge.toml",
+    "workspaceContains:reqforge.json"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "ReqForge",
+      "properties": {
+        "reqforge.executablePath": {
+          "type": "string",
+          "default": "reqforge",
+          "description": "Path to the reqforge CLI binary (must support `reqforge lsp`)."
+        },
+        "reqforge.configPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional explicit path to reqforge.toml (passed via --config)."
+        },
+        "reqforge.logFile": {
+          "type": "string",
+          "default": "",
+          "description": "Optional debug log file path for reqforge lsp (--log-file)."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "reqforge.restartServer",
+        "title": "ReqForge: Restart Language Server"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}

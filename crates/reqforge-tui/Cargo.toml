@@ -1,0 +1,12 @@
+[package]
+name = "reqforge-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+crossterm.workspace = true
+ratatui.workspace = true
+reqforge-config.workspace = true
+reqforge-core.workspace = true
+reqforge-engine.workspace = true

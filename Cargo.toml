@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/reqforge-core",
+    "crates/reqforge-config",
+    "crates/reqforge-specs",
+    "crates/reqforge-ast",
+    "crates/reqforge-evidence",
+    "crates/reqforge-engine",
+    "crates/reqforge-export",
+    "crates/reqforge-lsp",
+    "crates/reqforge-mcp",
+    "crates/reqforge-tui",
+    "crates/reqforge-cli",
+]
+exclude = [
+    "fixtures/polyglot-demo/rust",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+
+[workspace.dependencies]
+blake3 = "1.8"
+clap = { version = "4.5", features = ["derive"] }
+crossterm = "0.29"
+flate2 = "1.1"
+globset = "0.4"
+ignore = "0.4"
+quick-xml = "0.37"
+ratatui = { version = "0.30", features = ["crossterm_0_29"] }
+rayon = "1.10"
+regex = "1.11"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "json"] }
+tree-sitter = "0.25"
+tree-sitter-c = "0.24"
+tree-sitter-c-sharp = "0.24"
+tree-sitter-cpp = "0.23"
+tree-sitter-python = "0.25"
+tree-sitter-rust = "0.24"
+tree-sitter-systemverilog = "0.5"
+tempfile = "3.15"
+
+reqforge-core = { path = "crates/reqforge-core" }
+reqforge-config = { path = "crates/reqforge-config" }
+reqforge-specs = { path = "crates/reqforge-specs" }
+reqforge-ast = { path = "crates/reqforge-ast" }
+reqforge-evidence = { path = "crates/reqforge-evidence" }
+reqforge-engine = { path = "crates/reqforge-engine" }
+reqforge-export = { path = "crates/reqforge-export" }
+reqforge-lsp = { path = "crates/reqforge-lsp" }
+reqforge-mcp = { path = "crates/reqforge-mcp" }
+reqforge-tui = { path = "crates/reqforge-tui" }

@@ -1,0 +1,28 @@
+[package]
+name = "reqforge-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "reqforge"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+rayon.workspace = true
+reqforge-config.workspace = true
+reqforge-core.workspace = true
+reqforge-engine.workspace = true
+reqforge-export.workspace = true
+reqforge-lsp.workspace = true
+reqforge-mcp.workspace = true
+reqforge-tui.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+reqforge-specs.workspace = true
+tempfile.workspace = true

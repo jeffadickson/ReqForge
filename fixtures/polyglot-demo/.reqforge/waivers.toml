@@ -1,0 +1,8 @@
+schema_version = 1
+
+[[waivers]]
+req_id = "DEMO-REV-001"
+req_sha256 = "2cde0f410540e3e7111f4adff050c204a2b4b8e26aa2f3235f4eb8f626dc7437"
+reviewer = "hw-lead@example.com"
+rationale = "Verified reset supervisor RC timing circuit via schematic review REV-42."
+kind = "inspection"

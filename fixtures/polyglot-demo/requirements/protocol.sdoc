@@ -1,0 +1,20 @@
+[DOCUMENT]
+TITLE: Gateway Protocol StrictDoc Requirements
+
+[[SECTION]]
+TITLE: Framing
+
+[REQUIREMENT]
+UID: DEMO-SDOC-001
+STATUS: Approved
+TAGS: protocol, sdoc
+TITLE: Reject Empty Frame Payload
+STATEMENT: >>>
+The Rust framing layer shall reject zero-length payloads with an error.
+<<<
+VERIFICATION: >>>
+Unit test confirms frame_payload(&[]) returns Err and witnesses the guard branch.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: DEMO-RUST-001

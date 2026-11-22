@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<coverage line-rate="1.0" branch-rate="1.0" version="1.9" timestamp="1795326400">
+  <packages>
+    <package name="PolyglotGateway.Config" line-rate="1.0" branch-rate="1.0">
+      <classes>
+        <class name="PolyglotGateway.Config.ConfigLoader" filename="csharp/ConfigLoader.cs" line-rate="1.0" branch-rate="1.0">
+          <lines>
+            <line number="12" hits="4" />
+            <line number="13" hits="4" />
+            <line number="14" hits="4" />
+            <line number="16" hits="4" />
+            <line number="17" hits="4" />
+            <line number="19" hits="4" />
+            <line number="23" hits="1" />
+            <line number="25" hits="1" />
+            <line number="26" hits="1" />
+            <line number="27" hits="1" />
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>

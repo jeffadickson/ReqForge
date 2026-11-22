@@ -1,0 +1,9 @@
+SBY 05:30:00 [fifo_prove] Removing directory 'fifo_prove'.
+SBY 05:30:00 [fifo_prove] Copy 'sync_fifo.sv' to 'fifo_prove/src/sync_fifo.sv'.
+SBY 05:30:00 [fifo_prove] engine_0: smtbmc z3
+SBY 05:30:00 [fifo_prove] base: starting process "cd fifo_prove/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 05:30:01 [fifo_prove] engine_0.basecase: Checking assertions in step 0..12
+SBY 05:30:01 [fifo_prove] engine_0.induction: Temporal induction successful.
+SBY 05:30:01 [fifo_prove] property p_no_overflow: PASS
+SBY 05:30:01 [fifo_prove] cover c_fifo_full: REACHED
+SBY 05:30:01 [fifo_prove] DONE (PASS, rc=0)

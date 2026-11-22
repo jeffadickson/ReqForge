@@ -1,0 +1,16 @@
+[tasks]
+prove
+
+[options]
+prove: mode prove
+prove: depth 12
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal -sv sync_fifo.sv
+prep -top sync_fifo
+
+[files]
+sync_fifo.sv

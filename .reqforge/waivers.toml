@@ -1,0 +1,4 @@
+# Human-owned hash-pinned manual reviews and waivers.
+# Protected by CODEOWNERS; never written by MCP agent tools.
+schema_version = 1
+waivers = []

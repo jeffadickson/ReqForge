@@ -1,0 +1,11 @@
+[profile.default]
+fail-fast = false
+
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+path = "junit.xml"
+report-name = "reqforge-ci"
+store-success-output = false
+store-failure-output = true
