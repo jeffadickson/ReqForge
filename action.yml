@@ -1,0 +1,210 @@
+name: "ReqForge Requirements Closure Gate"
+description: "Polyglot Requirements-as-Code & T0-T4 Closure Evidence gate, PR matrix comment, Detail HTML dashboard, SARIF, and DSSE attestation."
+author: "ReqForge Contributors"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  version:
+    description: "ReqForge release tag to download (e.g., v0.1.0 or latest)."
+    required: false
+    default: "v0.1.0"
+  config:
+    description: "Path to reqforge.toml or reqforge.json."
+    required: false
+    default: "reqforge.toml"
+  min-tier:
+    description: "Minimum required closure tier (T0, T1, T2, T3, T4)."
+    required: false
+    default: "T3"
+  strict:
+    description: "Treat warnings as errors."
+    required: false
+    default: "true"
+  jobs:
+    description: "Number of Rayon worker threads (0 = auto CPU cores)."
+    required: false
+    default: "0"
+  post-pr-comment:
+    description: "Post or update a sticky closure matrix comment on pull requests (requires pull-requests: write)."
+    required: false
+    default: "true"
+  html-output:
+    description: "Optional output path for the Detail HTML closure dashboard."
+    required: false
+    default: "build/reqforge-dashboard.html"
+  sarif-output:
+    description: "Optional output path for SARIF 2.1.0 diagnostics."
+    required: false
+    default: "build/reqforge.sarif"
+  pr-md-output:
+    description: "Output path for the PR Markdown closure matrix."
+    required: false
+    default: "build/reqforge-pr-matrix.md"
+  seal-dsse:
+    description: "If true, emit an in-toto DSSE attestation bundle."
+    required: false
+    default: "false"
+  dsse-output:
+    description: "Output path for the DSSE attestation when seal-dsse is true."
+    required: false
+    default: "build/closure-attestation.dsse.json"
+  sign-key:
+    description: "Optional path to a PEM private key (Ed25519/ECDSA/RSA) to sign the DSSE attestation."
+    required: false
+    default: ""
+  token:
+    description: "GitHub token used to download releases and post PR comments."
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  exit-code:
+    description: "Exit code returned by reqforge check (0 = pass, 1 = closure/policy gap, 2 = operational error)."
+    value: ${{ steps.run-reqforge.outputs.exit-code }}
+  html-path:
+    description: "Path to the exported Detail HTML dashboard."
+    value: ${{ inputs.html-output }}
+  sarif-path:
+    description: "Path to the exported SARIF 2.1.0 report."
+    value: ${{ inputs.sarif-output }}
+  pr-md-path:
+    description: "Path to the exported PR Markdown matrix."
+    value: ${{ inputs.pr-md-output }}
+  dsse-path:
+    description: "Path to the sealed DSSE attestation (when seal-dsse is true)."
+    value: ${{ inputs.dsse-output }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install reqforge binary
+      id: install
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REQFORGE_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        OS="$(uname -s)"
+        ARCH="$(uname -m)"
+        case "${OS}:${ARCH}" in
+          Linux:x86_64)            TARGET="x86_64-unknown-linux-gnu"; EXT="tar.gz"; BIN="reqforge" ;;
+          Linux:aarch64|Linux:arm64) TARGET="aarch64-unknown-linux-gnu"; EXT="tar.gz"; BIN="reqforge" ;;
+          Darwin:x86_64)           TARGET="x86_64-apple-darwin"; EXT="tar.gz"; BIN="reqforge" ;;
+          Darwin:arm64|Darwin:aarch64) TARGET="aarch64-apple-darwin"; EXT="tar.gz"; BIN="reqforge" ;;
+          MINGW*:x86_64|MSYS*:x86_64|CYGWIN*:x86_64) TARGET="x86_64-pc-windows-msvc"; EXT="zip"; BIN="reqforge.exe" ;;
+          *) echo "::error::Unsupported platform ${OS}:${ARCH}"; exit 2 ;;
+        esac
+
+        INSTALL_DIR="${RUNNER_TEMP}/reqforge-bin"
+        mkdir -p "${INSTALL_DIR}"
+        ASSET="reqforge-${TARGET}.${EXT}"
+        if [ "${REQFORGE_VERSION}" = "latest" ]; then
+          BASE_URL="https://github.com/jeffadickson/ReqForge/releases/latest/download"
+        else
+          BASE_URL="https://github.com/jeffadickson/ReqForge/releases/download/${REQFORGE_VERSION}"
+        fi
+
+        echo "Downloading ${BASE_URL}/${ASSET}..."
+        curl -fsSL "${BASE_URL}/${ASSET}" -o "${INSTALL_DIR}/${ASSET}"
+        curl -fsSL "${BASE_URL}/${ASSET}.sha256" -o "${INSTALL_DIR}/${ASSET}.sha256"
+
+        (
+          cd "${INSTALL_DIR}"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum -c "${ASSET}.sha256"
+          elif command -v shasum >/dev/null 2>&1; then
+            shasum -a 256 -c "${ASSET}.sha256"
+          fi
+        )
+
+        if [ "${EXT}" = "tar.gz" ]; then
+          tar -xzf "${INSTALL_DIR}/${ASSET}" -C "${INSTALL_DIR}"
+          BIN_PATH="${INSTALL_DIR}/reqforge-${TARGET}/${BIN}"
+        else
+          unzip -q -o "${INSTALL_DIR}/${ASSET}" -d "${INSTALL_DIR}/extracted"
+          BIN_PATH="${INSTALL_DIR}/extracted/${BIN}"
+          if [ ! -f "${BIN_PATH}" ]; then
+            BIN_PATH="${INSTALL_DIR}/extracted/reqforge-${TARGET}/${BIN}"
+          fi
+        fi
+
+        chmod +x "${BIN_PATH}"
+        echo "bin=${BIN_PATH}" >> "${GITHUB_OUTPUT}"
+        "${BIN_PATH}" --version
+
+    - name: Run ReqForge check & export reports
+      id: run-reqforge
+      shell: bash
+      run: |
+        set -euo pipefail
+        BIN="${{ steps.install.outputs.bin }}"
+        COMMON_ARGS=(--config "${{ inputs.config }}" --jobs "${{ inputs.jobs }}")
+
+        CHECK_ARGS=(check --min-tier "${{ inputs.min-tier }}")
+        if [ "${{ inputs.strict }}" = "true" ]; then
+          CHECK_ARGS+=(--strict)
+        fi
+
+        set +e
+        "${BIN}" "${COMMON_ARGS[@]}" "${CHECK_ARGS[@]}"
+        RC=$?
+        set -e
+        echo "exit-code=${RC}" >> "${GITHUB_OUTPUT}"
+
+        if [ -n "${{ inputs.pr-md-output }}" ]; then
+          "${BIN}" "${COMMON_ARGS[@]}" export --format pr-md --output "${{ inputs.pr-md-output }}" || true
+        fi
+        if [ -n "${{ inputs.html-output }}" ]; then
+          "${BIN}" "${COMMON_ARGS[@]}" export --format html --output "${{ inputs.html-output }}" || true
+        fi
+        if [ -n "${{ inputs.sarif-output }}" ]; then
+          "${BIN}" "${COMMON_ARGS[@]}" export --format sarif --output "${{ inputs.sarif-output }}" || true
+        fi
+        if [ "${{ inputs.seal-dsse }}" = "true" ]; then
+          SEAL_ARGS=(seal --dsse --output "${{ inputs.dsse-output }}")
+          if [ -n "${{ inputs.sign-key }}" ]; then
+            SEAL_ARGS+=(--sign-key "${{ inputs.sign-key }}")
+          fi
+          "${BIN}" "${COMMON_ARGS[@]}" "${SEAL_ARGS[@]}" || true
+        fi
+
+    - name: Post or update sticky PR closure matrix comment
+      if: inputs.post-pr-comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        PR_MD_PATH: ${{ inputs.pr-md-output }}
+      run: |
+        set -euo pipefail
+        if [ ! -f "${PR_MD_PATH}" ]; then
+          exit 0
+        fi
+        MARKER="<!-- reqforge-closure-matrix -->"
+        BODY_FILE="${RUNNER_TEMP}/reqforge-pr-comment.md"
+        {
+          echo "${MARKER}"
+          cat "${PR_MD_PATH}"
+        } > "${BODY_FILE}"
+
+        EXISTING_ID="$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1 || true)"
+        if [ -n "${EXISTING_ID}" ]; then
+          gh api -X PATCH "repos/${REPO}/issues/comments/${EXISTING_ID}" -F "body=@${BODY_FILE}" >/dev/null
+          echo "Updated ReqForge PR comment #${EXISTING_ID}"
+        else
+          gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" -F "body=@${BODY_FILE}" >/dev/null
+          echo "Posted ReqForge PR closure matrix comment on PR #${PR_NUMBER}"
+        fi
+
+    - name: Enforce ReqForge policy gate exit code
+      shell: bash
+      run: |
+        RC="${{ steps.run-reqforge.outputs.exit-code }}"
+        if [ "${RC}" != "0" ]; then
+          echo "::error::ReqForge closure policy gate failed with exit code ${RC}"
+          exit "${RC}"
+        fi

@@ -76,13 +76,13 @@ jobs:
           path: build/
 
       - name: Upload GitHub Pages Closure Dashboard artifact
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/pages
 
   deploy-pages:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private
     needs: verify-and-dogfood
     runs-on: ubuntu-latest
     continue-on-error: true
