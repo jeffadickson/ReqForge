@@ -469,6 +469,10 @@ mod tests {
             by_tag: vec![],
             burndown: vec![snap],
         };
+        let met_json = metrics::render_metrics_json(&met).unwrap();
+        assert!(met_json.contains("\"closure_pct\": 100.0"));
+        assert!(met_json.contains("\"sprint-1\""));
+
         let csv = metrics::render_burndown_csv(&met);
         assert!(csv.contains("timestamp_utc,label,git_sha"));
         assert!(csv.contains("sprint-1"));
