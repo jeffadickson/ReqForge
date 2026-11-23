@@ -423,5 +423,39 @@ openssl genpkey -algorithm ED25519 -out .reqforge/signing.priv.pem
 openssl pkey -in .reqforge/signing.priv.pem -pubout -out .reqforge/signing.pub.pem
 reqforge seal --dsse --sign-key .reqforge/signing.priv.pem --record-history --output build/closure.dsse.json
 reqforge verify-seal build/closure.dsse.json --public-key .reqforge/signing.pub.pem --check-files
+
+# 9. Run the built-in 12-case Regulatory Tool Qualification Suite (ISO 26262-8 / IEC 61508-3 / DO-330)
+reqforge qualify --html build/qualification-report.html --dsse --sign-key .reqforge/signing.priv.pem --output build/qualification.dsse.json
+reqforge verify-seal build/qualification.dsse.json --public-key .reqforge/signing.pub.pem
 ```
+
+---
+
+## 5. Bare-Metal Microcontroller & Hardware-in-the-Loop (`evidence.defmt`)
+
+For resource-constrained microcontrollers (STM32, nRF52, RP2040, ESP32) running `defmt-test` via `probe-rs` over SWD/RTT or UART without an OS filesystem for JUnit XML or LLVM coverage:
+
+```toml
+[evidence]
+defmt = ["evidence/hil/*.log"]
+
+[policy]
+require_per_test_coverage = true   # defmt `└─ ... @ file:line` frames inside a running test earn PerTest T3_WITNESSED!
+```
+
+Captured `probe-rs` / `defmt-test` (or C/UART `[REQFORGE:TEST ...]` / `[REQFORGE:WITNESS ...]`) log:
+```text
+CHIP: STM32H743VIT6
+PROBE: ST-Link V3
+ELF_SHA256: 8f9c2a...
+(1/2) running `test_watchdog_kick`...
+INFO  watchdog reloaded cleanly
+└─ firmware::watchdog::kick_watchdog @ src/watchdog.rs:14
+(2/2) running `test_crc_dma`...
+[REQFORGE:WITNESS src/crc.rs:22]
+all tests passed!
+```
+
+ReqForge strips ANSI escapes, rejects panicked or truncated UART streams, captures target provenance, and attributes every `└─ ... @ file:line` frame observed during a passing test directly to that test (`CoverageScope::PerTest`) for zero-flash-overhead **`T3_WITNESSED`** closure on target silicon.
+
 

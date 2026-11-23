@@ -59,16 +59,18 @@ jobs:
           AR_aarch64_unknown_linux_gnu: aarch64-linux-gnu-ar
         run: cargo build --release --locked --target ${{ matrix.target }} --bin reqforge
 
-      - name: Smoke-test native release binary
+      - name: Smoke-test & self-qualify native release binary
         if: (!matrix.cross_arm64) && (matrix.target != 'x86_64-apple-darwin')
         shell: bash
         run: |
           if [ "${{ runner.os }}" = "Windows" ]; then
             ./target/${{ matrix.target }}/release/reqforge.exe --version
             ./target/${{ matrix.target }}/release/reqforge.exe check --min-tier T1 --strict
+            ./target/${{ matrix.target }}/release/reqforge.exe qualify
           else
             ./target/${{ matrix.target }}/release/reqforge --version
             ./target/${{ matrix.target }}/release/reqforge check --min-tier T1 --strict
+            ./target/${{ matrix.target }}/release/reqforge qualify
           fi
 
       - name: Package archive (Unix)

@@ -89,6 +89,14 @@
       "parent_sha256": null,
       "min_tier": null
     },
+    "RF-EVID-004": {
+      "version": "v1",
+      "statement_sha256": "5ba6c4d99164af207bc6e16d02cae5593695c1828bde98cad9be913e3ba9c508",
+      "acceptance_sha256": "219505efa608073b7963382c197f2979aa1b04b0fd943e5e9e7c39992de2d1a8",
+      "parent": null,
+      "parent_sha256": null,
+      "min_tier": null
+    },
     "RF-EXP-001": {
       "version": "v1",
       "statement_sha256": "cf296b3a71e53e5be4f9a362aafaedaec1a60781adc83f9758cd270a11e08b7a",
@@ -149,6 +157,14 @@
       "version": "v1",
       "statement_sha256": "c907df78e5078d7c4ccc93e2c9c3384afe5854b6a4f4ac6e9b74c22391486a8d",
       "acceptance_sha256": "11464c25e087cd2364b434b00281704ad7f1e0f42b5655f77e0d5665c881ad70",
+      "parent": null,
+      "parent_sha256": null,
+      "min_tier": null
+    },
+    "RF-QUAL-001": {
+      "version": "v1",
+      "statement_sha256": "8760e89a175a4d5498d3e0d82f9b76cbe75297fcb5c1f292c484c80e80974744",
+      "acceptance_sha256": "349d2a8556682e4e02e456a7f9ffbb995410946a34a593aa3f3d30a6a1ac7787",
       "parent": null,
       "parent_sha256": null,
       "min_tier": null

@@ -299,6 +299,23 @@ enum Commands {
         #[arg(long)]
         repo_url: Option<String>,
     },
+    /// Execute the built-in 12-case Regulatory Tool Qualification Suite (ISO 26262-8 / IEC 61508-3 / DO-330) on this exact binary.
+    Qualify {
+        /// Optional path to write the JSON Tool Qualification Evidence (or DSSE envelope when --dsse/--sign-key is set).
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// Optional path to write an audit-ready, zero-CDN HTML Tool Qualification Dossier (print-to-PDF ready).
+        #[arg(long)]
+        html: Option<PathBuf>,
+        /// Wrap the Tool Qualification Evidence in an in-toto Statement v1 DSSE envelope bound to this binary's SHA-256.
+        #[arg(long)]
+        dsse: bool,
+        /// Optional PEM private key (Ed25519/ECDSA/RSA) to cryptographically sign the DSSE qualification attestation (implies --dsse).
+        #[arg(long)]
+        sign_key: Option<PathBuf>,
+        #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+        format: OutputFormat,
+    },
     /// [DEPRECATED] Read-only stdio JSON-RPC MCP adapter. Prefer direct CLI commands with --format json (see AGENTS.md).
     Mcp,
     /// Run the stdio Language Server Protocol (LSP) server for editors (hover, go-to-def, diagnostics, completion, rename).
@@ -879,6 +896,69 @@ fn run(cli: Cli) -> Result<i32, CliError> {
             let resolved = ResolvedConfig::load(cli.config.as_deref(), &cwd)?;
             run_web_server(&resolved, &host, port, watch, repo_url)?;
             Ok(exit_code::SUCCESS)
+        }
+        Commands::Qualify {
+            output,
+            html,
+            dsse,
+            sign_key,
+            format,
+        } => {
+            let rep = reqforge_engine::qualify::run_qualification_suite();
+            let emit_dsse = dsse || sign_key.is_some();
+
+            if let Some(out_path) = output {
+                let payload = if emit_dsse {
+                    let mut env = reqforge_engine::qualify::build_qualification_dsse(&rep)?;
+                    if let Some(key_path) = sign_key.as_deref() {
+                        reqforge_engine::seal::sign_dsse_envelope(&mut env, key_path)?;
+                    }
+                    format!("{}\n", serde_json::to_string_pretty(&env)?)
+                } else {
+                    format!("{}\n", serde_json::to_string_pretty(&rep)?)
+                };
+                write_parent(&out_path)?;
+                std::fs::write(&out_path, payload)?;
+            }
+
+            if let Some(html_path) = html {
+                let doc = reqforge_engine::qualify::render_qualification_html(&rep);
+                write_parent(&html_path)?;
+                std::fs::write(&html_path, doc)?;
+            }
+
+            match format {
+                OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&rep)?),
+                OutputFormat::Human => {
+                    println!(
+                        "ReqForge Tool Qualification Suite ({}) — {}/{} PASSED in {} ms | host={}/{} | binary_sha256={}",
+                        rep.reqforge_version,
+                        rep.passed_cases,
+                        rep.total_cases,
+                        rep.total_elapsed_ms,
+                        rep.host_os,
+                        rep.host_arch,
+                        &rep.binary_sha256[..rep.binary_sha256.len().min(16)]
+                    );
+                    for c in &rep.cases {
+                        println!(
+                            "  [{}] {:7} {:22} ({}) — {} [{}]",
+                            if c.passed { "PASS" } else { "FAIL" },
+                            c.qtc_id,
+                            c.category,
+                            c.requirement_ref,
+                            c.title,
+                            c.actual
+                        );
+                    }
+                }
+            }
+
+            if rep.all_passed {
+                Ok(exit_code::SUCCESS)
+            } else {
+                Ok(exit_code::CONTENT_FAILURE)
+            }
         }
         Commands::Mcp => {
             tracing::warn!(

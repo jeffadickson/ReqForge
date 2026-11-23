@@ -224,6 +224,9 @@ pub struct EvidenceConfig {
     /// Optional per-test Cobertura XML files (test name from filename stem) for SIL/ASIL/DAL per-test witnessing.
     #[serde(default)]
     pub per_test_cobertura: Vec<String>,
+    /// Optional bare-metal `defmt-test` / `probe-rs` / RTT / UART Hardware-in-the-Loop log files.
+    #[serde(default)]
+    pub defmt: Vec<String>,
     #[serde(default)]
     pub sby: Vec<String>,
     #[serde(default)]

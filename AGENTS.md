@@ -176,11 +176,12 @@ reqforge --log-file .reqforge/debug.log --log-level debug tui
 | `reqforge impact [--base <ref>]` | Map git diff hunks to impacted requirements | `--format json` |
 | `reqforge bump [--dry-run]` | Bump `@vN` → `@v(N+1)` on modified specs | stdout diff list |
 | `reqforge lock` | *(Human/CI)* Lock normative digests in `.reqforge/spec.lock` | Exit code |
-| `reqforge seal [--dsse] [--record-history]` | *(Human/CI)* Symlink-safe, TOCTOU-verified closure bundle/DSSE | JSON file |
-| `reqforge verify-seal <file> [--check-files]` | Verify a sealed bundle or DSSE attestation & artifact digests | `--format json` |
+| `reqforge seal [--dsse] [--sign-key <pem>] [--record-history]` | *(Human/CI)* Symlink-safe, TOCTOU-verified closure bundle/signed DSSE | JSON file |
+| `reqforge verify-seal <file> [--public-key <pem>] [--check-files]` | Verify closure or qualification DSSE attestation, signature & digests | `--format json` |
+| `reqforge qualify [--output <json>] [--html <html|>] [--dsse --sign-key <pem>]` | Run built-in 12-case ISO 26262-8 / IEC 61508-3 / DO-330 tool qualification suite | `--format json` |
 | `reqforge export --format <fmt> --output <path>` | Export `html`, `metrics-json`, `metrics-csv`, `bundle`, `needs`, `docforge`, `pr-md`, `sarif` | Output file |
-| `reqforge tui` | Interactive Ratatui terminal cockpit (gauge + burn-down sparkline) | TTY |
-| `reqforge web [--host] [--port]` | Live interactive Detail HTML cockpit server | HTTP |
+| `reqforge tui [--watch]` | Interactive Ratatui terminal cockpit (gauge + burn-down sparkline + live watch) | TTY |
+| `reqforge web [--watch] [--host] [--port]` | Live interactive Detail HTML cockpit server with auto-reload | HTTP |
 | `reqforge lsp` | Editor Language Server (diagnostics, hover, definition, rename) | Stdio LSP |
 | `reqforge mcp` | **[DEPRECATED]** Legacy read-only stdio MCP adapter | Stdio JSON-RPC |
 

@@ -1,4 +1,5 @@
 pub mod cobertura;
+pub mod defmt;
 pub mod external_links;
 pub mod junit;
 pub mod kani;

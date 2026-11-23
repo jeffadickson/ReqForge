@@ -2,6 +2,7 @@ pub mod bump;
 pub mod cache;
 pub mod impact;
 pub mod metrics;
+pub mod qualify;
 pub mod seal;
 
 use cache::{CachedEntry, CachedPayload, IncrementalCache};
@@ -18,7 +19,7 @@ use reqforge_core::{
     blake3_bytes, portable_path, sha256_bytes, sort_diagnostics,
 };
 use reqforge_evidence::{
-    EvidenceBundle, cobertura, external_links, junit, kani, lcov, sby, trx, waivers,
+    EvidenceBundle, cobertura, defmt, external_links, junit, kani, lcov, sby, trx, waivers,
 };
 use reqforge_specs::parse_spec_file;
 use serde::{Deserialize, Serialize};
@@ -1229,6 +1230,7 @@ pub fn workspace_fingerprint(resolved: &ResolvedConfig) -> String {
         .chain(&cfg.evidence.cobertura)
         .chain(&cfg.evidence.per_test_lcov)
         .chain(&cfg.evidence.per_test_cobertura)
+        .chain(&cfg.evidence.defmt)
         .chain(&cfg.evidence.sby)
         .chain(&cfg.evidence.kani)
         .cloned()
@@ -1297,6 +1299,7 @@ fn load_evidence(resolved: &ResolvedConfig, diagnostics: &mut Vec<Diagnostic>) -
         PerTestLcov,
         Cobertura,
         PerTestCobertura,
+        Defmt,
         Sby,
         Kani,
     }
@@ -1310,6 +1313,7 @@ fn load_evidence(resolved: &ResolvedConfig, diagnostics: &mut Vec<Diagnostic>) -
                 Self::PerTestLcov => "per_test_lcov",
                 Self::Cobertura => "cobertura",
                 Self::PerTestCobertura => "per_test_cobertura",
+                Self::Defmt => "defmt",
                 Self::Sby => "sby",
                 Self::Kani => "kani",
             }
@@ -1338,6 +1342,9 @@ fn load_evidence(resolved: &ResolvedConfig, diagnostics: &mut Vec<Diagnostic>) -
         diagnostics,
     ) {
         jobs.push((ArtifactKind::PerTestCobertura, f));
+    }
+    for f in collect_paths(&cfg.defmt, "evidence.defmt", diagnostics) {
+        jobs.push((ArtifactKind::Defmt, f));
     }
     for f in collect_paths(&cfg.sby, "evidence.sby", diagnostics) {
         jobs.push((ArtifactKind::Sby, f));
@@ -1449,6 +1456,20 @@ fn load_evidence(resolved: &ResolvedConfig, diagnostics: &mut Vec<Diagnostic>) -
                             None,
                         )),
                     }
+                }
+                ArtifactKind::Defmt => {
+                    let parsed = defmt::parse_defmt_log(&text, &f.rel_path, Some(&root_str));
+                    if !parsed.target_metadata.is_empty() {
+                        debug!(
+                            path = %f.rel_path,
+                            target = ?parsed.target_metadata,
+                            tests = parsed.tests.len(),
+                            witness_files = parsed.coverage.len(),
+                            "ingested bare-metal defmt/HIL evidence"
+                        );
+                    }
+                    out.tests = parsed.tests;
+                    out.coverage = parsed.coverage;
                 }
                 ArtifactKind::Sby => {
                     let task = f

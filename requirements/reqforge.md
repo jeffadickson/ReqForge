@@ -135,6 +135,15 @@ ReqForge shall extract requirement anchors not only from `@req[...]` comments, b
 ReqForge shall provide `reqforge verify-seal <file>` to independently validate `closure-bundle.json` and in-toto Statement v1 DSSE envelopes, cross-checking subject digests against embedded predicates and optionally re-hashing on-disk artifacts with symlink rejection via Railway error accumulation.
 <!-- acceptance: Unit and CLI tests confirm valid DSSE envelopes pass verification while tampered artifacts fail with typed `REQ_VERIFY_SEAL_DIGEST_MISMATCH` errors. -->
 
+### r[RF-EVID-004@v1] Bare-Metal `defmt` & Hardware-in-the-Loop (HIL) Trace Witnessing
+ReqForge shall ingest bare-metal `defmt-test`, `probe-rs`, RTT, and UART Hardware-in-the-Loop logs (`evidence.defmt`), extracting executed on-target test pass/fail results (rejecting panics and truncated streams), target hardware provenance metadata, and per-test attributed runtime line witnesses (`└─ ... @ file:line` and `[REQFORGE:WITNESS ...]`) enabling zero-flash-overhead `T3_WITNESSED` (`CoverageScope::PerTest`) closure on target microcontrollers.
+<!-- acceptance: Unit and qualification tests verify ANSI-colored defmt-test pass/panic handling, truncated stream rejection, and per-test on-target runtime witness promotion to T3_WITNESSED. -->
+
+### r[RF-QUAL-001@v1] Self-Contained Regulatory Tool Qualification Engine (`reqforge qualify`)
+ReqForge shall provide `reqforge qualify` to execute a built-in deterministic positive and negative fault-injection Qualification Test Suite (`QTC-001`..`QTC-012`) bound to the exact running binary's SHA-256 and host environment, emitting machine-readable JSON, audit-ready HTML dossiers, and optionally signed DSSE attestations mapped to ISO 26262-8, IEC 61508-3, and DO-330 TQL-5.
+<!-- acceptance: Unit and CLI tests confirm all 12 built-in qualification test cases pass deterministically and produce valid JSON, HTML, and DSSE qualification evidence. -->
+
+
 
 
 

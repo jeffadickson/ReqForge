@@ -55,6 +55,8 @@ jobs:
           openssl pkey -in build/ci-ephemeral.priv.pem -pubout -out build/ci-ephemeral.pub.pem
           ./target/debug/reqforge --jobs 4 seal --dsse --sign-key build/ci-ephemeral.priv.pem --output build/closure-attestation.dsse.json
           ./target/debug/reqforge --jobs 4 verify-seal build/closure-attestation.dsse.json --public-key build/ci-ephemeral.pub.pem --check-files
+          ./target/debug/reqforge --jobs 4 qualify --html build/qualification-report.html --dsse --sign-key build/ci-ephemeral.priv.pem --output build/qualification-attestation.dsse.json
+          ./target/debug/reqforge --jobs 4 verify-seal build/qualification-attestation.dsse.json --public-key build/ci-ephemeral.pub.pem
           rm -f build/ci-ephemeral.priv.pem
 
       - name: Run polyglot Rust + Python + C++ + C# + SystemVerilog E2E fixture

@@ -558,15 +558,10 @@ pub fn verify_sealed_artifact_with_key(
                                     "in-toto Statement _type is not 'https://in-toto.io/Statement/v1'",
                                 ));
                             }
-                            if stmt.get("predicateType").and_then(Value::as_str)
-                                != Some("https://reqforge.dev/attestation/closure/v1")
-                            {
-                                bag.push(TypedError::error(
-                                    "REQ_VERIFY_SEAL_PREDICATE_TYPE",
-                                    ErrorCategory::Security,
-                                    "in-toto predicateType is not 'https://reqforge.dev/attestation/closure/v1'",
-                                ));
-                            }
+                            let pred_type = stmt
+                                .get("predicateType")
+                                .and_then(Value::as_str)
+                                .unwrap_or("");
                             let mut subjects: BTreeMap<String, String> = BTreeMap::new();
                             if let Some(arr) = stmt.get("subject").and_then(Value::as_array) {
                                 for s in arr {
@@ -580,30 +575,93 @@ pub fn verify_sealed_artifact_with_key(
                                     }
                                 }
                             }
-                            let rep = match stmt.get("predicate") {
-                                Some(pred) => match serde_json::from_value::<ClosureReport>(
-                                    pred.clone(),
-                                ) {
-                                    Ok(r) => Some(r),
-                                    Err(e) => {
+                            if pred_type == "https://reqforge.dev/attestation/qualification/v1" {
+                                let qual_format = "dsse-qualification-v1".to_string();
+                                match stmt.get("predicate").and_then(|p| {
+                                    serde_json::from_value::<crate::qualify::QualificationReport>(
+                                        p.clone(),
+                                    )
+                                    .ok()
+                                }) {
+                                    Some(qrep) => {
+                                        if !qrep.all_passed {
+                                            bag.push(TypedError::error(
+                                                "REQ_VERIFY_QUAL_FAILED",
+                                                ErrorCategory::Security,
+                                                format!(
+                                                    "qualification attestation records {} failed QTC case(s)",
+                                                    qrep.failed_cases
+                                                ),
+                                            ));
+                                        }
+                                        let sub_ok = subjects
+                                            .values()
+                                            .any(|sha| sha == &qrep.binary_sha256);
+                                        if !sub_ok {
+                                            bag.push(TypedError::error(
+                                                "REQ_VERIFY_SEAL_SUBJECT_MISMATCH",
+                                                ErrorCategory::Security,
+                                                "qualification DSSE subject sha256 does not match predicate binary_sha256",
+                                            ));
+                                        }
+                                        let errors = bag.into_vec();
+                                        let valid = errors.is_empty();
+                                        return SealVerificationReport {
+                                            valid,
+                                            format: qual_format,
+                                            project: Some("ReqForge-Qualification".to_string()),
+                                            project_version: Some(qrep.reqforge_version),
+                                            requirements_total: qrep.total_cases,
+                                            artifacts_verified: usize::from(sub_ok),
+                                            files_checked: check_files,
+                                            signature_verified,
+                                            errors,
+                                        };
+                                    }
+                                    None => {
                                         bag.push(TypedError::error(
                                             "REQ_VERIFY_SEAL_PREDICATE",
                                             ErrorCategory::Security,
-                                            format!("failed to decode ClosureReport predicate: {e}"),
+                                            "failed to decode QualificationReport predicate",
+                                        ));
+                                        (qual_format, None, Some(subjects))
+                                    }
+                                }
+                            } else {
+                                if pred_type != "https://reqforge.dev/attestation/closure/v1" {
+                                    bag.push(TypedError::error(
+                                        "REQ_VERIFY_SEAL_PREDICATE_TYPE",
+                                        ErrorCategory::Security,
+                                        "in-toto predicateType is not 'https://reqforge.dev/attestation/closure/v1' or 'https://reqforge.dev/attestation/qualification/v1'",
+                                    ));
+                                }
+                                let rep = match stmt.get("predicate") {
+                                    Some(pred) => match serde_json::from_value::<ClosureReport>(
+                                        pred.clone(),
+                                    ) {
+                                        Ok(r) => Some(r),
+                                        Err(e) => {
+                                            bag.push(TypedError::error(
+                                                "REQ_VERIFY_SEAL_PREDICATE",
+                                                ErrorCategory::Security,
+                                                format!(
+                                                    "failed to decode ClosureReport predicate: {e}"
+                                                ),
+                                            ));
+                                            None
+                                        }
+                                    },
+                                    None => {
+                                        bag.push(TypedError::error(
+                                            "REQ_VERIFY_SEAL_PREDICATE",
+                                            ErrorCategory::Security,
+                                            "in-toto Statement missing 'predicate' field",
                                         ));
                                         None
                                     }
-                                },
-                                None => {
-                                    bag.push(TypedError::error(
-                                        "REQ_VERIFY_SEAL_PREDICATE",
-                                        ErrorCategory::Security,
-                                        "in-toto Statement missing 'predicate' field",
-                                    ));
-                                    None
-                                }
-                            };
-                            (format, rep, Some(subjects))
+                                };
+                                (format, rep, Some(subjects))
+                            }
                         }
                         Err(e) => {
                             bag.push(TypedError::error(
