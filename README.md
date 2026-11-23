@@ -44,7 +44,7 @@ Drop ReqForge into any repository to enforce `T0`–`T4` closure gates, post/upd
   - [AGENTS.md](AGENTS.md): Dedicated operational guide teaching LLM coding agents how to run ReqForge directly via CLI + `--format json` (zero schema-token overhead).
   - `reqforge lsp` + [editors/vscode/](editors/vscode/README.md): Stdio LSP server & ready-to-package VS Code extension providing live diagnostics, hover, go-to-definition, ID completion, and cross-file rename.
   - `reqforge mcp` *(deprecated)*: Legacy read-only stdio JSON-RPC MCP adapter; prefer direct CLI commands + [AGENTS.md](AGENTS.md).
-- **Examples, Tutorial & Boundaries:** Browse copy-pasteable examples for all spec formats & annotation syntaxes in [docs/examples.md](docs/examples.md), follow the end-to-end walkthrough in [docs/tutorial.md](docs/tutorial.md), and see [BOUNDARIES.md](BOUNDARIES.md) for competence boundaries.
+- **The ReqForge Book, Examples, Tutorial & Boundaries:** Read the complete 10-chapter [ReqForge Book](docs/book/docs/index.md) (DocForge-buildable into multi-page HTML, Print HTML, and EPUB via [docs/book/docforge.json](docs/book/docforge.json)), browse copy-pasteable recipes in [docs/examples.md](docs/examples.md), follow [docs/tutorial.md](docs/tutorial.md), and see [BOUNDARIES.md](BOUNDARIES.md) for regulatory competence boundaries.
 
 ## Quickstart
 

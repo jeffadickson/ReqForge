@@ -17,4 +17,8 @@
 /editors/vscode/node_modules
 /editors/vscode/out
 *.vsix
+/docs/book/_site
+/docs/book/_site.docforge.lock
+/docs/book/.docforge
+
 
