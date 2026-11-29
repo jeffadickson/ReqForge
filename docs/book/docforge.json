@@ -35,5 +35,11 @@
     ],
     "printHtml": true,
     "epub": true
+  },
+  "agentDocs": {
+    "enabled": true,
+    "rootLlmsTxt": true,
+    "markdownMirrors": true,
+    "summary": "The ReqForge Book: Requirements-as-Code, Polyglot Tree-sitter AST Anchoring, T0-T4 Closure, Bare-Metal defmt, and Regulatory Tool Qualification."
   }
 }

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "project": "ReqForge",
+  "version": "0.1.0",
+  "locale": "en",
+  "source": "docs",
+  "output": "../../target/docforge-site",
+  "cache": "../../target/docforge-cache",
+  "entry": "index.md",
+  "strict": true,
+  "navigation": [
+    { "page": "index.md", "title": "Preface: The Agentic & Human Era" },
+    { "page": "01-requirements-as-code.md", "title": "1. Authoring Requirements as Code" },
+    { "page": "02-polyglot-ast-and-annotations.md", "title": "2. Polyglot Tree-sitter AST & 4 Syntaxes" },
+    { "page": "03-five-tier-closure-ladder.md", "title": "3. The T0–T4 Closure Ladder & Rollup" },
+    { "page": "04-evidence-and-per-test-witnessing.md", "title": "4. Dynamic Evidence, Per-Test Coverage & Bare-Metal defmt" },
+    { "page": "05-formal-proofs-and-waivers.md", "title": "5. Formal Verification (T4) & Hash-Pinned Waivers" },
+    { "page": "06-anti-gaming-and-supply-chain-sealing.md", "title": "6. Anti-Gaming Guardrails & Signed DSSE Sealing" },
+    { "page": "07-regulatory-tool-qualification.md", "title": "7. Regulatory Tool Qualification (reqforge qualify)" },
+    { "page": "08-architecture-and-internals.md", "title": "8. Internals: 11 Crates, Railway Errors & Determinism" },
+    { "page": "09-human-cockpits-and-agent-workflows.md", "title": "9. Human Cockpits, AI Agents & DocForge Integration" },
+    { "page": "10-polyglot-walkthrough-and-ecosystem.md", "title": "10. End-to-End Walkthrough & Ecosystem Comparison" },
+    { "page": "requirements/index.md", "title": "Live 30-Requirement Closure Audit" }
+  ],
+  "requirements": {
+    "sources": ["../../requirements/reqforge.md"],
+    "reqForgeBundle": "../../target/reqforge-evidence/closure-bundle.json",
+    "output": "requirements/index.md",
+    "title": "ReqForge Normative Requirements & Live Closure Audit",
+    "minTier": "T1",
+    "failOnStale": true,
+    "failOnOrphanTraces": true,
+    "generatePolyglotSymbols": true
+  },
+  "agentDocs": {
+    "enabled": true,
+    "rootLlmsTxt": true,
+    "markdownMirrors": true,
+    "summary": "ReqForge complete engineering book, live 30-requirement closure audit, and verified Rust symbol traceability graph."
+  },
+  "book": {
+    "title": "The ReqForge Book & Live Requirements Closure Audit",
+    "chapters": [
+      "index.md",
+      "01-requirements-as-code.md",
+      "02-polyglot-ast-and-annotations.md",
+      "03-five-tier-closure-ladder.md",
+      "04-evidence-and-per-test-witnessing.md",
+      "05-formal-proofs-and-waivers.md",
+      "06-anti-gaming-and-supply-chain-sealing.md",
+      "07-regulatory-tool-qualification.md",
+      "08-architecture-and-internals.md",
+      "09-human-cockpits-and-agent-workflows.md",
+      "10-polyglot-walkthrough-and-ecosystem.md",
+      "requirements/index.md"
+    ],
+    "printHtml": true,
+    "epub": true
+  }
+}
