@@ -402,5 +402,11 @@ all tests passed!
         let truncated = "(1/1) running `test_truncated`...\nINFO booting...\n";
         let trunc_res = parse_defmt_log(truncated, "trunc.log", None);
         assert!(trunc_res.tests.is_empty());
+
+        // Bare `panicked at` without `ERROR ` prefix or `assertion failed` must still mark test Failed (kills M5)
+        let bare_panic = "(1/1) running `test_bare_panic`...\npanicked at 'index out of bounds', src/drv.rs:9:5\n";
+        let bp_res = parse_defmt_log(bare_panic, "bare.log", None);
+        assert_eq!(bp_res.tests.len(), 1);
+        assert_eq!(bp_res.tests[0].outcome, TestOutcome::Failed);
     }
 }

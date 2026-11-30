@@ -13,7 +13,7 @@ echo "=== 1. Running ReqForge strict closure check on ReqForge (30/30) ==="
 jq '{project, summary}' "$EVIDENCE_DIR/reqforge-check.json"
 
 echo "=== 2. Running ReqForge built-in 12-case Regulatory Tool Qualification (reqforge qualify) ==="
-"$REQFORGE_BIN" qualify --output "$EVIDENCE_DIR/qualification.json" --format json | jq '{overall_status, passed_cases, total_cases, binary_sha256}'
+"$REQFORGE_BIN" qualify --output "$EVIDENCE_DIR/qualification.json" --format json | jq '{all_passed, passed_cases, total_cases, binary_sha256}'
 
 echo "=== 3. Exporting ReqForge closure-bundle.json ==="
 "$REQFORGE_BIN" --jobs 4 --config "$ROOT/reqforge.toml" export --format bundle --output "$EVIDENCE_DIR/closure-bundle.json"
