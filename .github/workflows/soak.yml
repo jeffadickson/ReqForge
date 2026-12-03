@@ -1,0 +1,88 @@
+name: 3-Hour Mutual Soak Test (ReqForge + DocForge)
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_seconds:
+        description: "Soak duration in seconds (default 10800 = 3 hours)"
+        required: false
+        default: "10800"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout ReqForge
+        uses: actions/checkout@v4
+        with:
+          path: ReqForge
+
+      - name: Checkout DocForge
+        uses: actions/checkout@v4
+        with:
+          repository: jeffadickson/DocForge
+          path: DocForge
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.402"
+
+      - name: Build ReqForge (Release)
+        working-directory: ReqForge
+        run: cargo build --release --bin reqforge
+
+      - name: Build DocForge (Release)
+        working-directory: DocForge
+        run: dotnet build DocForge.slnx -c Release --nologo
+
+      - name: Seed Mutual Self-Dogfooding Closure Bundles
+        env:
+          REQFORGE_BIN: ${{ github.workspace }}/ReqForge/target/release/reqforge
+          DOCFORGE_DLL: ${{ github.workspace }}/DocForge/build/bin/DocForge.Cli/Release/net10.0/DocForge.Cli.dll
+          VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: "1"
+        run: |
+          chmod +x DocForge/tools/self-dogfood.sh ReqForge/scripts/self-dogfood.sh ReqForge/scripts/soak.py
+          ./DocForge/tools/self-dogfood.sh
+          ./ReqForge/scripts/self-dogfood.sh
+
+      - name: Run Continuous 3-Hour Mutual Soak Test
+        id: soak
+        run: |
+          python3 ReqForge/scripts/soak.py \
+            --reqforge-repo "${{ github.workspace }}/ReqForge" \
+            --docforge-repo "${{ github.workspace }}/DocForge" \
+            --reqforge-bin "${{ github.workspace }}/ReqForge/target/release/reqforge" \
+            --docforge-dll "${{ github.workspace }}/DocForge/build/bin/DocForge.Cli/Release/net10.0/DocForge.Cli.dll" \
+            --duration-seconds "${{ inputs.duration_seconds || '10800' }}" \
+            --sleep-seconds 1 \
+            --out-dir "${{ github.workspace }}/soak-results"
+
+      - name: Publish Soak Summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f soak-results/soak_summary.json ]; then
+            {
+              echo "## ReqForge + DocForge Continuous Soak Report"
+              echo ""
+              echo '```json'
+              cat soak-results/soak_summary.json
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Soak Telemetry Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soak-telemetry-${{ github.run_id }}
+          path: soak-results/
+          retention-days: 30
