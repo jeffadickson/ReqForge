@@ -25,6 +25,10 @@
   "requirements": {
     "sources": ["../../requirements/reqforge.md"],
     "reqForgeBundle": "../../target/reqforge-evidence/closure-bundle.json",
+    "evidenceFiles": [
+      "../../target/reqforge-evidence/reqforge-check.json",
+      "../../target/reqforge-evidence/qualification.json"
+    ],
     "output": "requirements/index.md",
     "title": "ReqForge Normative Requirements & Live Closure Audit",
     "minTier": "T1",

@@ -1,0 +1,163 @@
+name: Major Release Audit Dossier & Delta Verification
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      baseline_ledger_url:
+        description: "Optional URL to a prior release's evidence-ledger.json for incremental delta carryover auditing"
+        required: false
+        default: ""
+        type: string
+  workflow_call:
+    inputs:
+      baseline_ledger_url:
+        description: "Optional URL to a prior release's evidence-ledger.json for incremental delta carryover auditing"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ReqForge
+        uses: actions/checkout@v4
+        with:
+          path: ReqForge
+
+      - name: Checkout DocForge
+        uses: actions/checkout@v4
+        with:
+          repository: jeffadickson/DocForge
+          path: DocForge
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.402"
+
+      - name: Build ReqForge & Run Full Test Suite
+        working-directory: ReqForge
+        run: |
+          cargo build --release --locked --bin reqforge
+          mkdir -p target/reqforge-evidence
+          cargo test --workspace --locked | tee target/reqforge-evidence/cargo-test.log
+
+      - name: Run ReqForge Strict Check, Regulatory Qualification & DSSE Seal
+        working-directory: ReqForge
+        run: |
+          REQFORGE="./target/release/reqforge"
+          EVIDENCE="target/reqforge-evidence"
+          "$REQFORGE" --jobs 4 --config reqforge.toml check --min-tier T1 --strict --format json > "$EVIDENCE/reqforge-check.json"
+          "$REQFORGE" qualify --output "$EVIDENCE/qualification.json" --format json > "$EVIDENCE/qualify-summary.json"
+          "$REQFORGE" --jobs 4 --config reqforge.toml seal --dsse --output "$EVIDENCE/closure-bundle.dsse.json"
+          "$REQFORGE" verify-seal "$EVIDENCE/closure-bundle.dsse.json" --check-files --format json > "$EVIDENCE/seal-verification.json"
+          "$REQFORGE" --jobs 4 --config reqforge.toml export --format bundle --output "$EVIDENCE/closure-bundle.json"
+
+      - name: Build DocForge (Release)
+        working-directory: DocForge
+        run: dotnet build DocForge.slnx -c Release --nologo
+
+      - name: Publish ReqForge Audit Dossier & Tamper-Evident Evidence Ledger
+        working-directory: ReqForge
+        run: |
+          DOCFORGE_DLL="${{ github.workspace }}/DocForge/build/bin/DocForge.Cli/Release/net10.0/DocForge.Cli.dll"
+          dotnet "$DOCFORGE_DLL" audit \
+            --config docs/book/docforge-self-audit.json \
+            --strict \
+            --diagnostics json \
+            --output target/reqforge-evidence/docforge-audit.json
+          jq -e '.passed == true and .errorCount == 0' target/reqforge-evidence/docforge-audit.json >/dev/null
+
+      - name: Download Optional Baseline Ledger for Incremental Delta Carryover
+        working-directory: ReqForge
+        env:
+          BASELINE_URL: ${{ inputs.baseline_ledger_url }}
+        run: |
+          if [ -n "$BASELINE_URL" ]; then
+            echo "Downloading baseline ledger: $BASELINE_URL"
+            curl -fsSL "$BASELINE_URL" -o target/reqforge-evidence/baseline-ledger.json
+          fi
+
+      - name: Verify Ledger via Built-In DocForge CLI & Independent Zero-Dependency Python Verifier
+        working-directory: ReqForge
+        run: |
+          DOCFORGE_DLL="${{ github.workspace }}/DocForge/build/bin/DocForge.Cli/Release/net10.0/DocForge.Cli.dll"
+          VERIFIER="${{ github.workspace }}/DocForge/tools/external-audit-verifier.py"
+          LEDGER="target/docforge-site/_docforge/evidence-ledger.json"
+          BASELINE_ARGS=()
+          if [ -f target/reqforge-evidence/baseline-ledger.json ]; then
+            BASELINE_ARGS=(--baseline target/reqforge-evidence/baseline-ledger.json)
+          fi
+
+          # 1. Built-in standalone CLI verifier (works without docforge.json)
+          dotnet "$DOCFORGE_DLL" verify-ledger \
+            --ledger "$LEDGER" \
+            "${BASELINE_ARGS[@]}" \
+            --output target/reqforge-evidence/docforge-ledger-verify.json \
+            --diagnostics json
+
+          # 2. Independent zero-dependency Python 3 verifier (shares ZERO code with DocForge/ReqForge)
+          python3 "$VERIFIER" \
+            "$LEDGER" \
+            "${BASELINE_ARGS[@]}" \
+            --output target/reqforge-evidence/external-audit-report.json
+
+      - name: Package Major Release Audit Dossier & SHA256SUMS
+        working-directory: ReqForge
+        run: |
+          TAG="${GITHUB_REF_NAME:-main}"
+          STAGE="dist-audit/reqforge-release-audit-${TAG}"
+          mkdir -p "$STAGE/verifier" "$STAGE/attestations"
+          cp -r target/docforge-site "$STAGE/site"
+          cp "${{ github.workspace }}/DocForge/tools/external-audit-verifier.py" "$STAGE/verifier/"
+          cp target/reqforge-evidence/closure-bundle.dsse.json \
+             target/reqforge-evidence/seal-verification.json \
+             target/reqforge-evidence/qualification.json \
+             target/reqforge-evidence/cargo-test.log \
+             target/reqforge-evidence/docforge-audit.json \
+             target/reqforge-evidence/docforge-ledger-verify.json \
+             target/reqforge-evidence/external-audit-report.json \
+             "$STAGE/attestations/"
+
+          mkdir -p release-audit-assets
+          tar -czf "release-audit-assets/reqforge-release-audit-${TAG}.tar.gz" -C dist-audit "reqforge-release-audit-${TAG}"
+          cp target/docforge-site/_docforge/evidence-ledger.json "release-audit-assets/reqforge-evidence-ledger.json"
+          cp target/reqforge-evidence/external-audit-report.json "release-audit-assets/reqforge-external-audit-report.json"
+          (cd release-audit-assets && sha256sum reqforge-release-audit-* reqforge-evidence-ledger.json reqforge-external-audit-report.json > RELEASE-AUDIT-SHA256SUMS.txt)
+          cat release-audit-assets/RELEASE-AUDIT-SHA256SUMS.txt
+
+      - name: Write Audit Summary
+        working-directory: ReqForge
+        run: |
+          {
+            echo "## ReqForge Major Release Audit Dossier"
+            echo ""
+            jq -r '"- **Merkle Root (`ledger-root-v1`):** `\( .merkleRoot )`\n- **Verified Requirements:** `\(.checkedRequirements)` | **Archived Artifacts:** `\(.checkedArtifacts)` | **External Verifier:** `\(if .valid then "PASS" else "FAIL" end)`"' target/reqforge-evidence/external-audit-report.json
+            jq -r '"- **Tool Qualification:** `\(.passed_cases)/\(.total_cases)` cases passed (`all_passed=\(.all_passed)`)"' target/reqforge-evidence/qualify-summary.json
+            if jq -e '.delta != null' target/reqforge-evidence/external-audit-report.json >/dev/null; then
+              jq -r '.delta | "- **Incremental Delta Carryover (`\(.baselineVersion)` -> `\(.currentVersion)`):** `\(.unchangedCarryover)/\(.totalRequirements)` unchanged (`\(.carryoverPercent)%`), `\(.reauditRequiredCount)` requiring re-audit (spec=`\(.modifiedSpec)`, evidence=`\(.modifiedEvidence)`, added=`\(.added)`, removed=`\(.removed)`)"' target/reqforge-evidence/external-audit-report.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Major Release Audit Dossier Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: reqforge-release-audit-${{ github.ref_name }}
+          path: ReqForge/release-audit-assets/*
+          retention-days: 90
+
+      - name: Attach Release Audit Dossier to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ReqForge/release-audit-assets/*

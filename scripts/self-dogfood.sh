@@ -25,4 +25,9 @@ jq '{project, passed, pages, symbols, chunks, graphNodes, graphEdges, estimatedA
 echo "=== 5. Verifying Zero-Server Agent Query on ReqForge's Knowledge Graph (RF-QUAL-001) ==="
 (cd /tmp && dotnet "$DOCFORGE_DLL" query --config "$ROOT/docs/book/docforge-self-audit.json" --req "RF-QUAL-001" --max-tokens 1200 --diagnostics json) | jq '{outcome, message, relatedEdges: .details.relatedEdges}'
 
+echo "=== 6. Independently Verifying Tamper-Evident Evidence Ledger (CLI + Zero-Dependency Python Verifier) ==="
+VERIFIER="${DOCFORGE_VERIFIER:-$(cd "$ROOT/../DocForge" && pwd)/tools/external-audit-verifier.py}"
+(cd /tmp && dotnet "$DOCFORGE_DLL" verify-ledger --ledger "$ROOT/target/docforge-site/_docforge/evidence-ledger.json" --diagnostics json) | jq '{outcome, valid: .details.valid, merkleRoot: .details.merkleRoot, checkedArtifacts: .details.checkedArtifacts, checkedRequirements: .details.checkedRequirements}'
+python3 "$VERIFIER" "$ROOT/target/docforge-site/_docforge/evidence-ledger.json"
+
 echo "=== ReqForge Self-Dogfooding PASSED ==="
