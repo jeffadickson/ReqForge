@@ -1,7 +1,10 @@
 pub mod bump;
 pub mod cache;
+pub mod collect;
 pub mod impact;
+pub mod map;
 pub mod metrics;
+pub mod mutate;
 pub mod qualify;
 pub mod seal;
 

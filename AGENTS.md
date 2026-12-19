@@ -174,6 +174,9 @@ reqforge --log-file .reqforge/debug.log --log-level debug tui
 | `reqforge metrics` | Open requirements queue, language/tag breakdowns, burn-down | `--format json\|csv` |
 | `reqforge snapshot [--label <tag>]` | Append a burn-down snapshot to `.reqforge/history.jsonl` | stdout summary |
 | `reqforge impact [--base <ref>]` | Map git diff hunks to impacted requirements | `--format json` |
+| `reqforge collect [--only <name>] [--harvest-only] [--qualify] [--export-bundle] [--delta-from <ledger>]` | Run `[collect]` generators & harvest `[evidence]` into deterministic `evidence-manifest.json` with typed pedigrees | `--format json` |
+| `reqforge mutate [--req <ID>] [--delta-from <ledger>] [--dry-run] [--output <json>] [--manifest <json>] [--strict]` | Delta-scoped AST-span mutation witnessing (`T3.5_MUTATION_KILLED`) with RAII source restore | `--format json` |
+| `reqforge map [--untraced-only]` | Auto-discover & suggest missing `@req[verify]`/`@req[impl]` anchors with `external-links.toml` snippets | `--format json` |
 | `reqforge bump [--dry-run]` | Bump `@vN` → `@v(N+1)` on modified specs | stdout diff list |
 | `reqforge lock` | *(Human/CI)* Lock normative digests in `.reqforge/spec.lock` | Exit code |
 | `reqforge seal [--dsse] [--sign-key <pem>] [--record-history]` | *(Human/CI)* Symlink-safe, TOCTOU-verified closure bundle/signed DSSE | JSON file |

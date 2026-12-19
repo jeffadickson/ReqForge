@@ -58,10 +58,10 @@ jobs:
           REQFORGE="./target/release/reqforge"
           EVIDENCE="target/reqforge-evidence"
           "$REQFORGE" --jobs 4 --config reqforge.toml check --min-tier T1 --strict --format json > "$EVIDENCE/reqforge-check.json"
-          "$REQFORGE" qualify --output "$EVIDENCE/qualification.json" --format json > "$EVIDENCE/qualify-summary.json"
+          "$REQFORGE" --jobs 4 --config reqforge.toml collect --harvest-only --qualify --export-bundle --format json > "$EVIDENCE/collect-summary.json"
+          "$REQFORGE" qualify --format json > "$EVIDENCE/qualify-summary.json"
           "$REQFORGE" --jobs 4 --config reqforge.toml seal --dsse --output "$EVIDENCE/closure-bundle.dsse.json"
           "$REQFORGE" verify-seal "$EVIDENCE/closure-bundle.dsse.json" --check-files --format json > "$EVIDENCE/seal-verification.json"
-          "$REQFORGE" --jobs 4 --config reqforge.toml export --format bundle --output "$EVIDENCE/closure-bundle.json"
 
       - name: Build DocForge (Release)
         working-directory: DocForge
@@ -77,6 +77,7 @@ jobs:
             --diagnostics json \
             --output target/reqforge-evidence/docforge-audit.json
           jq -e '.passed == true and .errorCount == 0' target/reqforge-evidence/docforge-audit.json >/dev/null
+          test -f target/docforge-site/_docforge/safety-case.html
 
       - name: Download Optional Baseline Ledger for Incremental Delta Carryover
         working-directory: ReqForge

@@ -316,6 +316,66 @@ enum Commands {
         #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
         format: OutputFormat,
     },
+    /// Run declared [collect] evidence generators and/or harvest [evidence] files into a deterministic evidence-manifest.json.
+    Collect {
+        /// Run only the named collector(s) (repeatable).
+        #[arg(long)]
+        only: Vec<String>,
+        /// Skip executing collector shell commands; only harvest existing files & optional --qualify / --export-bundle.
+        #[arg(long)]
+        harvest_only: bool,
+        /// Also execute the built-in 12-case qualification suite and archive qualification.json.
+        #[arg(long)]
+        qualify: bool,
+        /// Also export closure-bundle.json and archive it into the manifest.
+        #[arg(long)]
+        export_bundle: bool,
+        /// Optional prior DocForge evidence-ledger.json; sets REQFORGE_DELTA_REQS env var for executed collectors.
+        #[arg(long)]
+        delta_from: Option<PathBuf>,
+        /// Override output manifest path (defaults to [collect].manifest).
+        #[arg(long)]
+        output: Option<PathBuf>,
+        #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+        format: OutputFormat,
+    },
+    /// Execute delta-scoped AST-span mutation witnessing (T3.5) strictly over changed or selected requirements.
+    Mutate {
+        /// Restrict mutation witnessing to specific requirement ID(s) (repeatable).
+        #[arg(long)]
+        req: Vec<String>,
+        /// Baseline DocForge evidence-ledger.json; skips UNCHANGED_CARRYOVER requirements automatically.
+        #[arg(long)]
+        delta_from: Option<PathBuf>,
+        /// Optional shell command template supporting {test} and {req} placeholders.
+        #[arg(long)]
+        test_cmd: Option<String>,
+        /// Maximum number of surgical AST-span mutants per requirement.
+        #[arg(long, default_value_t = 8)]
+        max_mutants_per_req: usize,
+        /// Plan mutants without modifying any files or running tests.
+        #[arg(long)]
+        dry_run: bool,
+        /// Optional output path for mutants-kill-matrix.json.
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// Optional evidence-manifest.json to register the kill matrix with pedigree=mutation-killed.
+        #[arg(long)]
+        manifest: Option<PathBuf>,
+        /// Return exit code 1 if any mutant survives.
+        #[arg(long)]
+        strict: bool,
+        #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+        format: OutputFormat,
+    },
+    /// Suggest missing @req[verify] and @req[impl] anchors (with external-links.toml snippets).
+    Map {
+        /// Only suggest mappings for requirements missing verify/formal (or impl) anchors.
+        #[arg(long)]
+        untraced_only: bool,
+        #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+        format: OutputFormat,
+    },
     /// [DEPRECATED] Read-only stdio JSON-RPC MCP adapter. Prefer direct CLI commands with --format json (see AGENTS.md).
     Mcp,
     /// Run the stdio Language Server Protocol (LSP) server for editors (hover, go-to-def, diagnostics, completion, rename).
@@ -959,6 +1019,128 @@ fn run(cli: Cli) -> Result<i32, CliError> {
             } else {
                 Ok(exit_code::CONTENT_FAILURE)
             }
+        }
+        Commands::Collect {
+            only,
+            harvest_only,
+            qualify,
+            export_bundle,
+            delta_from,
+            output,
+            format,
+        } => {
+            let resolved = ResolvedConfig::load(cli.config.as_deref(), &cwd)?;
+            let opts = reqforge_engine::collect::CollectOptions {
+                only,
+                harvest_only,
+                run_qualify: qualify,
+                export_bundle,
+                delta_from,
+                output_override: output,
+            };
+            let res = reqforge_engine::collect::run_collect(&resolved, &opts)?;
+            match format {
+                OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&res)?),
+                OutputFormat::Human => {
+                    println!(
+                        "Collected {} artifact(s) ({} collector step(s), {} failed) -> {}",
+                        res.manifest.artifacts.len(),
+                        res.manifest.collectors.len(),
+                        res.failed_collectors.len(),
+                        res.manifest_path.display()
+                    );
+                    if !res.delta_requirements.is_empty() {
+                        println!(
+                            "  Delta scope ({} req(s)): {}",
+                            res.delta_requirements.len(),
+                            res.delta_requirements.join(", ")
+                        );
+                    }
+                    for a in &res.manifest.artifacts {
+                        println!(
+                            "  [{:16}] {:14} {} ({} bytes)",
+                            a.pedigree, a.format, a.path, a.bytes
+                        );
+                    }
+                }
+            }
+            if res.failed_collectors.is_empty() {
+                Ok(exit_code::SUCCESS)
+            } else {
+                Ok(exit_code::CONTENT_FAILURE)
+            }
+        }
+        Commands::Mutate {
+            req,
+            delta_from,
+            test_cmd,
+            max_mutants_per_req,
+            dry_run,
+            output,
+            manifest,
+            strict,
+            format,
+        } => {
+            let resolved = ResolvedConfig::load(cli.config.as_deref(), &cwd)?;
+            let opts = reqforge_engine::mutate::MutateOptions {
+                req_ids: req,
+                delta_from,
+                test_cmd,
+                max_mutants_per_req,
+                dry_run,
+                output,
+                manifest,
+            };
+            let rep = reqforge_engine::mutate::run_mutate(&resolved, &opts)?;
+            match format {
+                OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&rep)?),
+                OutputFormat::Human => {
+                    println!(
+                        "Mutation Witnessing ({}): {} mutants | killed={} survived={} ({:.1}%) | skipped_carryover={}",
+                        if rep.dry_run { "dry-run" } else { "executed" },
+                        rep.total_mutants,
+                        rep.killed,
+                        rep.survived,
+                        rep.kill_rate_pct,
+                        rep.skipped_carryover_reqs.len()
+                    );
+                    for r in &rep.requirements {
+                        println!(
+                            "  {:16} {:20} killed={}/{} survived={}",
+                            r.id, r.tier_achieved, r.killed, r.total, r.survived
+                        );
+                    }
+                }
+            }
+            if strict && !rep.dry_run && rep.survived > 0 {
+                Ok(exit_code::CONTENT_FAILURE)
+            } else {
+                Ok(exit_code::SUCCESS)
+            }
+        }
+        Commands::Map {
+            untraced_only,
+            format,
+        } => {
+            let resolved = ResolvedConfig::load(cli.config.as_deref(), &cwd)?;
+            let rep = reqforge_engine::map::suggest_mappings(&resolved, untraced_only)?;
+            match format {
+                OutputFormat::Json => println!("{}", serde_json::to_string_pretty(&rep)?),
+                OutputFormat::Human => {
+                    println!(
+                        "Mapping suggestions ({} file(s) scanned, {} suggestion(s)):",
+                        rep.scanned_files,
+                        rep.suggestions.len()
+                    );
+                    for s in &rep.suggestions {
+                        println!(
+                            "  [{:6}] {:14} {:6} -> {}:{} `{}` ({})",
+                            s.confidence, s.req_id, s.kind, s.file, s.line, s.symbol, s.reason
+                        );
+                    }
+                }
+            }
+            Ok(exit_code::SUCCESS)
         }
         Commands::Mcp => {
             tracing::warn!(

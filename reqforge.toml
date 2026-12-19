@@ -27,3 +27,13 @@ min_impl_line_coverage = 0.01
 [cache]
 path = ".reqforge/cache.db"
 history_file = ".reqforge/history.jsonl"
+
+[collect]
+manifest = "target/reqforge-evidence/evidence-manifest.json"
+output_dir = "target/reqforge-evidence"
+
+[[collect.collectors]]
+name = "reqforge-check"
+pedigree = "integration-real"
+format = "generic"
+outputs = ["target/reqforge-evidence/reqforge-check.json"]

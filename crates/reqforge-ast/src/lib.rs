@@ -88,6 +88,85 @@ pub fn resolve_external_symbol(
     ))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscoveredSymbol {
+    pub file: String,
+    pub language: Language,
+    pub name: String,
+    pub kind: String,
+    pub start_line: usize,
+    pub end_line: usize,
+    pub is_test: bool,
+    pub body_text: String,
+}
+
+/// Discover code symbols and identify likely test functions using Tree-sitter AST spans.
+pub fn discover_symbols(rel_path: &str, source: &str) -> Vec<DiscoveredSymbol> {
+    let portable = portable_path(rel_path);
+    let ext = Path::new(&portable)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
+    let lang = Language::from_extension(ext);
+    let Some(ts_lang) = ts_language(lang) else {
+        return Vec::new();
+    };
+    let mut parser = Parser::new();
+    if parser.set_language(&ts_lang).is_err() {
+        return Vec::new();
+    }
+    let Some(tree) = parser.parse(source, None) else {
+        return Vec::new();
+    };
+
+    let bytes = source.as_bytes();
+    let lines: Vec<&str> = source.lines().collect();
+    let mut nodes = Vec::new();
+    collect_symbol_nodes(tree.root_node(), lang, &mut nodes);
+
+    let mut out = Vec::with_capacity(nodes.len());
+    for node in nodes {
+        let name = extract_symbol_name(node, bytes, lang);
+        let start_line = node.start_position().row + 1;
+        let end_line = node.end_position().row + 1;
+        let body_text = node.utf8_text(bytes).unwrap_or("").to_string();
+
+        let prev_start = start_line.saturating_sub(4);
+        let prev_end = start_line.saturating_sub(1).min(lines.len());
+        let prev_context = if prev_start < prev_end {
+            lines[prev_start..prev_end].join("\n")
+        } else {
+            String::new()
+        };
+        let header_line = lines.get(start_line.saturating_sub(1)).copied().unwrap_or("");
+        let is_test = name.starts_with("test_")
+            || name.starts_with("Test")
+            || name.starts_with("Should")
+            || prev_context.contains("#[test]")
+            || prev_context.contains("::test]")
+            || prev_context.contains("[Test]")
+            || prev_context.contains("[Fact]")
+            || prev_context.contains("[Theory]")
+            || prev_context.contains("@pytest")
+            || prev_context.contains("TEST(")
+            || prev_context.contains("TEST_F(")
+            || header_line.contains("TEST(")
+            || header_line.contains("TEST_F(");
+
+        out.push(DiscoveredSymbol {
+            file: portable.clone(),
+            language: lang,
+            name,
+            kind: node.kind().to_string(),
+            start_line,
+            end_line,
+            is_test,
+            body_text,
+        });
+    }
+    out
+}
+
 fn ts_language(lang: Language) -> Option<tree_sitter::Language> {
     match lang {
         Language::Rust => Some(tree_sitter_rust::LANGUAGE.into()),

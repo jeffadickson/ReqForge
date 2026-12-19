@@ -1,5 +1,6 @@
 use reqforge_core::{ClosureTier, ErrorBag, ErrorCategory, TypedError};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
@@ -99,6 +100,8 @@ pub struct ReqForgeConfig {
     pub policy: PolicyConfig,
     #[serde(default)]
     pub cache: CacheConfig,
+    #[serde(default)]
+    pub collect: CollectConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -334,6 +337,80 @@ fn default_history_path() -> String {
     ".reqforge/history.jsonl".to_string()
 }
 
+pub const VALID_PEDIGREES: &[&str] = &[
+    "unit-mock",
+    "integration-real",
+    "fuzz-corpus",
+    "mutation-killed",
+    "hil-target",
+    "formal-smt",
+    "qualification",
+    "coverage",
+    "human-inspection",
+    "generic",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CollectConfig {
+    #[serde(default = "default_collect_manifest")]
+    pub manifest: String,
+    #[serde(default = "default_collect_output_dir")]
+    pub output_dir: String,
+    #[serde(default)]
+    pub collectors: Vec<CollectorStep>,
+}
+
+impl Default for CollectConfig {
+    fn default() -> Self {
+        Self {
+            manifest: default_collect_manifest(),
+            output_dir: default_collect_output_dir(),
+            collectors: Vec::new(),
+        }
+    }
+}
+
+fn default_collect_manifest() -> String {
+    ".reqforge/evidence-manifest.json".to_string()
+}
+
+fn default_collect_output_dir() -> String {
+    ".reqforge/collected".to_string()
+}
+
+fn default_collector_pedigree() -> String {
+    "integration-real".to_string()
+}
+
+fn default_collector_format() -> String {
+    "generic".to_string()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CollectorStep {
+    pub name: String,
+    #[serde(default)]
+    pub command: Option<String>,
+    #[serde(default)]
+    pub cwd: Option<String>,
+    #[serde(default = "default_collector_pedigree")]
+    pub pedigree: String,
+    #[serde(default = "default_collector_format")]
+    pub format: String,
+    #[serde(default)]
+    pub outputs: Vec<String>,
+    #[serde(default)]
+    pub capture_stdout: Option<String>,
+    #[serde(default)]
+    pub requirement_ids: Vec<String>,
+    #[serde(default)]
+    pub env_meta: BTreeMap<String, String>,
+    #[serde(default)]
+    pub allow_failure: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct ResolvedConfig {
     pub config: ReqForgeConfig,
@@ -512,6 +589,46 @@ pub fn validate_config_all(config: &ReqForgeConfig) -> Vec<TypedError> {
             )
             .with_remediation("provide an https:// repository blob prefix"),
         );
+    }
+
+    let mut seen_collectors = std::collections::BTreeSet::new();
+    for (idx, step) in config.collect.collectors.iter().enumerate() {
+        let trimmed = step.name.trim();
+        if trimmed.is_empty() {
+            bag.push(TypedError::error(
+                "REQ_CONF_COLLECTOR_NAME",
+                ErrorCategory::Config,
+                format!("collect.collectors[{idx}].name must not be empty"),
+            ));
+        } else if !seen_collectors.insert(trimmed.to_string()) {
+            bag.push(TypedError::error(
+                "REQ_CONF_COLLECTOR_DUP",
+                ErrorCategory::Config,
+                format!("duplicate collector name '{trimmed}' in collect.collectors"),
+            ));
+        }
+        if !VALID_PEDIGREES.contains(&step.pedigree.as_str()) {
+            bag.push(
+                TypedError::error(
+                    "REQ_CONF_COLLECTOR_PEDIGREE",
+                    ErrorCategory::Config,
+                    format!(
+                        "collect.collectors[{idx}].pedigree '{}' is invalid",
+                        step.pedigree
+                    ),
+                )
+                .with_remediation(format!("use one of: {}", VALID_PEDIGREES.join(", "))),
+            );
+        }
+        if step.outputs.is_empty() && step.capture_stdout.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            bag.push(TypedError::error(
+                "REQ_CONF_COLLECTOR_OUTPUTS",
+                ErrorCategory::Config,
+                format!(
+                    "collect.collectors[{idx}] ('{trimmed}') must declare at least one entry in `outputs` or `capture_stdout`"
+                ),
+            ));
+        }
     }
 
     bag.into_vec()
